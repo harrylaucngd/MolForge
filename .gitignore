@@ -1,0 +1,52 @@
+# Byte-compiled / cache
+__pycache__/
+*.py[cod]
+*.pyo
+*.so
+
+# Virtualenvs / packaging
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+.eggs/
+pip-wheel-metadata/
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Training artifacts (large, machine-generated)
+data/
+saved_models/
+logs/
+runs/
+wandb/
+outputs/
+
+# Streaming-dataset sidecars
+*.linecount.json
+*.offsets.bin
+*.tokens.bin
+
+# Preserve minimal sample fixtures if we choose to add them later
+!tests/fixtures/**
+
+# Secrets / local config
+.env
+.env.*
+!.env.example
+
+# Test / coverage artifacts
+.coverage
+.coverage.*
+htmlcov/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
