@@ -1,0 +1,93 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "molforge"
+version = "0.2.0.dev0"
+description = "Fingerprint-to-molecular-string transformer (MolForge)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [{ name = "MolForge contributors" }]
+keywords = ["cheminformatics", "transformer", "molecular-generation", "fingerprints"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Chemistry",
+]
+dependencies = [
+    "numpy>=1.24",
+    "torch>=2.1",
+    "sentencepiece>=0.1.99",
+    "selfies>=2.1",
+    "tqdm>=4.66",
+    "pyarrow>=14.0",
+]
+
+[project.optional-dependencies]
+rdkit = ["rdkit>=2023.9"]
+openbabel = ["openbabel-wheel"]
+safe = ["safe-mol>=0.1"]
+serve = ["gradio>=4.0"]
+interp = ["matplotlib>=3.7", "seaborn>=0.13"]
+dev = [
+    "pytest>=7.4",
+    "ruff>=0.5",
+]
+all = [
+    "molforge[rdkit,openbabel,safe,serve,interp,dev]",
+]
+
+[project.scripts]
+molforge = "molforge.cli.main:main"
+molforge-train = "molforge.cli.train:entrypoint"
+molforge-evaluate = "molforge.cli.evaluate:entrypoint"
+molforge-predict = "molforge.cli.predict:entrypoint"
+molforge-serve = "molforge.cli.serve:entrypoint"
+molforge-prepare-data = "molforge.cli.prepare_data:entrypoint"
+
+[project.urls]
+Homepage = "https://github.com/knu-lcbc/MolForge"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["molforge*"]
+
+[tool.setuptools.package-data]
+molforge = ["py.typed", "config/presets/*.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = [
+    "ignore::DeprecationWarning",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E", "F", "W", "UP", "B", "SIM", "RUF",
+    "PIE", "PLC", "PLE", "I",
+]
+ignore = [
+    "E501",  # line length handled by formatter
+    "E741",  # ambiguous variable names acceptable in math code
+    "B008",  # default arg expressions common in argparse
+    "UP007", # allow typing.Optional in legacy paths
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E402"]
+"src/molforge/data/fingerprints.py" = ["N802", "N806"]  # chem method names
+"src/molforge/interp/*" = ["N802", "N806"]

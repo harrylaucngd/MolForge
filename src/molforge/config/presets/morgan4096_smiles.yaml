@@ -1,0 +1,35 @@
+# Default preset for the canonical MolForge workflow:
+# Morgan r=2, 4096-bit fingerprint -> space-tokenized canonical SMILES.
+#
+# The trainer CLI accepts these as flag defaults; they live here so they
+# can be referenced from scripts / docs without hard-coding numbers.
+
+model:
+  fp: morgan4096
+  model_type: smiles
+  legacy_pe: true           # set false for new checkpoints; true matches pre-refactor .pth files
+
+data:
+  # Pass --train_data / --valid_data on the CLI; defaults shown for reference.
+  train_data: data/combined.morgan4096.smiles.train
+  valid_data: /nfs/ccoleylab001/liuhx25/MolForge/data/massspecgym_val_unique_smiles.morgan4096.smiles.val
+  exclude_inchikeys: null
+  streaming: null            # auto by file size
+  workers: 4
+
+train:
+  batch_size: 128             # global; split evenly across DDP ranks
+  max_steps: 500000
+  validate_every_steps: 50000 # aligned with Noam cycle restarts
+  save_every_steps: 50000
+  save_every_epochs: 1
+  keep_last_n: 3
+  grad_clip: 1.0
+  amp: true
+  amp_dtype: bfloat16
+  compile_model: false
+
+optim:
+  noam_factor: 5.0
+  noam_warmup: 5000
+  noam_cycle: 50000
