@@ -9,12 +9,9 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-import torch
-
 from ..config.defaults import fp_names
 from ..inference import Predictor
 from ..utils.paths import default_ckpt_dir, default_sp_dir
-
 
 # Mirror the old web_api.py mapping of "pretty name" -> fp code.
 _FP_ALIASES: dict[str, str] = {

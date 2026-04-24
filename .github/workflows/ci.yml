@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: "pip"
+
+      - name: Install torch (CPU) + core dependencies
+        run: |
+          python -m pip install --upgrade pip
+          # CPU-only PyTorch wheel keeps the CI image light.
+          pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.1"
+          pip install -e '.[dev]'
+          # RDKit is heavy but the conversion test needs it; install best-effort.
+          pip install 'rdkit>=2023.9' || echo "rdkit not available; conversion tests will skip"
+
+      - name: Ruff lint
+        run: ruff check src tests
+
+      - name: Pytest
+        run: pytest -q tests/

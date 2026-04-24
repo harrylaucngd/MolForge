@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import os
 from pathlib import Path
 
 import sentencepiece as spm
@@ -21,7 +20,6 @@ from ..config.defaults import (
     unk_id,
 )
 from ..utils.paths import default_data_dir, default_sp_dir
-
 
 _TEMPLATE = (
     "--input={inp} "
@@ -45,7 +43,7 @@ def _split_tsv(src_out: Path, trg_out: Path, files: list[Path]) -> None:
     src_out.parent.mkdir(parents=True, exist_ok=True)
     with open(src_out, "w", encoding="utf-8") as sf_f, open(trg_out, "w", encoding="utf-8") as tf_f:
         for f in files:
-            with open(f, "r", encoding="utf-8") as fh:
+            with open(f, encoding="utf-8") as fh:
                 for line in fh:
                     try:
                         trg, src = line.strip().split("\t")

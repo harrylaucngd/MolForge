@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import heapq
 from dataclasses import dataclass, field
-from typing import Optional
 
 import torch
 
@@ -48,7 +47,7 @@ def greedy_search(
     trg_sp,
     device,
     return_attn: bool = False,
-) -> tuple[str, Optional[torch.Tensor]] | str:
+) -> tuple[str, torch.Tensor | None] | str:
     trg_seq_len = model.trg_seq_len
     last_words = torch.full((trg_seq_len,), pad_id, dtype=torch.long, device=device)
     last_words[0] = sos_id

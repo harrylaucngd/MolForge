@@ -14,7 +14,6 @@ import os
 from pathlib import Path
 from typing import Any
 
-
 _RANK_ENV_VARS = ("RANK", "SLURM_PROCID", "LOCAL_RANK")
 
 
@@ -67,7 +66,7 @@ class JsonlLogger:
             self._fh.close()
             self._fh = None
 
-    def __enter__(self) -> "JsonlLogger":
+    def __enter__(self) -> JsonlLogger:
         return self
 
     def __exit__(self, *_exc) -> None:

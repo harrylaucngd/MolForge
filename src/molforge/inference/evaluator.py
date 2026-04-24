@@ -11,11 +11,10 @@ from __future__ import annotations
 
 import datetime
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Iterable
 
-import numpy as np
 import sentencepiece as spm
 import torch
 from tqdm import tqdm
@@ -130,8 +129,8 @@ def bucket_tanimoto(report: EvalReport, tanimoto: float) -> None:
 
 
 def _maybe_canonicalize_selfies(seq: str) -> str:
-    from rdkit import Chem, RDLogger
     import selfies as sf
+    from rdkit import Chem, RDLogger
 
     RDLogger.DisableLog("rdApp.*")
     try:
@@ -202,7 +201,7 @@ class Evaluator:
         trg_text: str | None,
     ) -> tuple[str, list[str]]:
         """Return ``(truth_smiles, predicted_smiles_candidates)``."""
-        from rdkit import Chem, RDLogger
+        from rdkit import RDLogger
 
         RDLogger.DisableLog("rdApp.*")
         src_j = src_input.unsqueeze(0).to(self.device)

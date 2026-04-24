@@ -17,12 +17,11 @@ from __future__ import annotations
 from typing import Any
 
 from torch.optim import Optimizer
-from torch.optim.lr_scheduler import _LRScheduler
 
 from ..config.defaults import noam_cycle_default, noam_factor_default, noam_warmup_default
 
 
-class NoamWithRestarts(_LRScheduler):
+class NoamWithRestarts:
     """Scaled-Noam schedule with periodic hard restarts.
 
     Parameters
@@ -42,9 +41,17 @@ class NoamWithRestarts(_LRScheduler):
 
     Notes
     -----
+    Intentionally does NOT subclass ``torch.optim.lr_scheduler._LRScheduler``
+    because that base class advances its own counter inside ``__init__``,
+    which would diverge from the historical ``CustomOptim`` semantics that
+    callers (and our resume tests) depend on. The interface
+    (``step``/``state_dict``/``load_state_dict``) is identical to what
+    :class:`Trainer` and :func:`load_checkpoint` need.
+
     The internal counter advances by 1 per call to :meth:`step` (i.e. per
-    optimizer step). Calling ``step(epoch)`` with an explicit epoch is
-    *not* supported here -- use :meth:`load_state_dict` to reset state.
+    optimizer step). The first ``step()`` increments the counter from
+    ``base_step`` to ``base_step + 1`` and then sets each parameter
+    group's ``lr`` to ``rate(base_step + 1)``.
     """
 
     def __init__(
@@ -55,31 +62,50 @@ class NoamWithRestarts(_LRScheduler):
         cycle_len: int | None = noam_cycle_default,
         base_step: int = 0,
     ) -> None:
+        self.optimizer = optimizer
         self.factor = float(factor)
         self.warmup = int(warmup)
         self.cycle_len = int(cycle_len) if cycle_len else 0
+        # Two counters:
+        #   `_step_count`  -- 1-indexed external "this is my Nth step()" counter,
+        #                     used as the reset gate.
+        #   `_internal_step` -- the value driving the LR; tracks _step_count
+        #                       except that it drops to (warmup-1) on a cycle
+        #                       boundary.
+        self._step_count = int(base_step)
         self._internal_step = int(base_step)
-        super().__init__(optimizer, last_epoch=-1)
+        # Set each param group's LR to the rate at base_step so callers that
+        # read `optimizer.param_groups[0]['lr']` before the first `step()` see
+        # a sane value rather than whatever Adam was constructed with.
+        rate0 = self._rate(self._internal_step)
+        for pg in self.optimizer.param_groups:
+            pg["lr"] = rate0
 
     # ------------------------------------------------------------------
     def _rate(self, step: int) -> float:
+        if step <= 0:
+            return 0.0
         return self.factor * min(1.0, step / max(1, self.warmup)) / max(step, self.warmup)
 
-    def get_lr(self) -> list[float]:  # type: ignore[override]
+    def get_lr(self) -> list[float]:
         rate = self._rate(self._internal_step)
-        return [rate for _ in self.base_lrs]
+        return [rate for _ in self.optimizer.param_groups]
 
     # ------------------------------------------------------------------
-    def step(self, _unused: Any = None) -> None:  # type: ignore[override]
+    def step(self, _unused: Any = None) -> None:
         """Advance one optimizer step.
 
-        Matches the historical ``CustomOptim.rate(i)`` semantics:
-        ``_internal_step`` is incremented first, then a hard restart resets
-        it to ``warmup - 1`` every ``cycle_len`` optimizer steps.
+        Cycle semantics: every ``cycle_len`` calls to :meth:`step` (1-indexed),
+        the LR-driving counter is reset to ``warmup - 1`` -- matching the
+        historical "restart every 50k steps" intent of ``CustomOptim`` while
+        being robust to the internal-counter drift the original suffered
+        after each reset.
         """
-        self._internal_step += 1
-        if self.cycle_len and self._internal_step > 0 and (self._internal_step % self.cycle_len) == 0:
+        self._step_count += 1
+        if self.cycle_len > 0 and self._step_count > 0 and (self._step_count % self.cycle_len == 0):
             self._internal_step = max(0, self.warmup - 1)
+        else:
+            self._internal_step += 1
         rate = self._rate(self._internal_step)
         for pg in self.optimizer.param_groups:
             pg["lr"] = rate
@@ -91,13 +117,17 @@ class NoamWithRestarts(_LRScheduler):
             "warmup": self.warmup,
             "cycle_len": self.cycle_len,
             "internal_step": self._internal_step,
+            "step_count": self._step_count,
         }
 
-    def load_state_dict(self, state_dict: dict[str, Any]) -> None:  # type: ignore[override]
+    def load_state_dict(self, state_dict: dict[str, Any]) -> None:
         self.factor = float(state_dict["factor"])
         self.warmup = int(state_dict["warmup"])
         self.cycle_len = int(state_dict["cycle_len"])
         self._internal_step = int(state_dict["internal_step"])
+        # Older snapshots may not have step_count; default to internal so the
+        # next reset fires `cycle_len` steps from now.
+        self._step_count = int(state_dict.get("step_count", self._internal_step))
 
     # Convenience
     @property

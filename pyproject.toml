@@ -81,10 +81,20 @@ select = [
     "PIE", "PLC", "PLE", "I",
 ]
 ignore = [
-    "E501",  # line length handled by formatter
-    "E741",  # ambiguous variable names acceptable in math code
-    "B008",  # default arg expressions common in argparse
-    "UP007", # allow typing.Optional in legacy paths
+    "E501",    # line length handled by formatter
+    "E741",    # ambiguous variable names acceptable in math code
+    "B008",    # default arg expressions common in argparse
+    "UP007",   # allow typing.Optional in legacy paths
+    "PLC0415", # intentional lazy imports (rdkit, openbabel, matplotlib are heavy)
+    "SIM105",  # `contextlib.suppress` is not always clearer than try/except pass
+    "SIM108",  # ternary vs if/else -- readability call
+    "SIM115",  # `with open(...)` nesting isn't always required
+    "SIM117",  # merge nested `with` statements -- readability call
+    "B905",    # strict= not needed on small fixed-length zips
+    "RUF005",  # iterable unpacking readability call
+    "F841",    # allow local variables that document intent
+    "SIM103",  # return condition-not-always-clearer
+    "SIM401",  # dict.get vs if/else -- readability call
 ]
 
 [tool.ruff.lint.per-file-ignores]

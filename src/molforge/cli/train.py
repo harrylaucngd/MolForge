@@ -38,7 +38,6 @@ from ..config.defaults import (
 )
 from ..data.loader import LoaderSpec, build_loader
 from ..models import build_model
-from ..training.checkpointing import CheckpointManager
 from ..training.distributed import cleanup_dist, discover_env, init_dist
 from ..training.optim_factory import build_optimizer
 from ..training.scheduler import NoamWithRestarts

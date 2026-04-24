@@ -16,14 +16,12 @@ Design goals:
 
 from __future__ import annotations
 
-import datetime
 import math
-import os
 import time
+from collections.abc import Callable, Iterable
 from contextlib import nullcontext
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Iterable
 
 import torch
 from torch import nn
@@ -31,7 +29,7 @@ from tqdm import tqdm
 
 from ..models.transformer import make_mask
 from .checkpointing import CheckpointManager, load_checkpoint
-from .distributed import DistEnv, all_reduce_mean, barrier, cleanup_dist, discover_env, init_dist
+from .distributed import DistEnv, all_reduce_mean, barrier, cleanup_dist, discover_env
 from .logging_utils import JsonlLogger, setup_logger
 from .scheduler import NoamWithRestarts
 from .validation import run_validation

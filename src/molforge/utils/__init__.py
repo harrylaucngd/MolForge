@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .misc import find_free_port, smiles_tokenizer, selfies_tokenizer
+from .misc import find_free_port, selfies_tokenizer, smiles_tokenizer
 from .paths import default_ckpt_dir, default_data_dir, default_root_dir, default_sp_dir
 
 __all__ = [
@@ -11,6 +11,6 @@ __all__ = [
     "default_root_dir",
     "default_sp_dir",
     "find_free_port",
-    "smiles_tokenizer",
     "selfies_tokenizer",
+    "smiles_tokenizer",
 ]

@@ -60,7 +60,7 @@ def main(args: argparse.Namespace) -> int:
 
     if args.input_file:
         assert os.path.exists(args.input_file)
-        with open(args.input_file, "r", encoding="utf-8") as f:
+        with open(args.input_file, encoding="utf-8") as f:
             for line in f:
                 line = line.strip()
                 if line:

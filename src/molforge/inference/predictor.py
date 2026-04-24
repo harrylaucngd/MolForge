@@ -16,7 +16,7 @@ from pathlib import Path
 
 import torch
 
-from ..config.defaults import fp_names, fp_seq_lens, fp_vocab_sizes, trg_seq_len, trg_vocab_sizes
+from ..config.defaults import fp_names, fp_seq_lens, trg_seq_len
 from ..data.tokenization import SentencePieceBundle, pad_or_truncate
 from ..models import Transformer, build_model, load_state_dict_compat
 from ..utils.paths import default_sp_dir
@@ -48,7 +48,7 @@ class Predictor:
         trg_sp_prefix: str | os.PathLike[str] | None = None,
         legacy_pe: bool = True,
         device: str | torch.device | None = None,
-    ) -> "Predictor":
+    ) -> Predictor:
         assert fp in fp_names, f"unknown fingerprint: {fp}"
         assert model_type in ("smiles", "selfies"), model_type
 
