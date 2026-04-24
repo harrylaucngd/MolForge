@@ -29,6 +29,7 @@ logs/
 runs/
 wandb/
 outputs/
+scratch/old_mf/
 
 # Streaming-dataset sidecars
 *.linecount.json

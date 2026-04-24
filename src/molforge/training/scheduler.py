@@ -95,17 +95,31 @@ class NoamWithRestarts:
     def step(self, _unused: Any = None) -> None:
         """Advance one optimizer step.
 
-        Cycle semantics: every ``cycle_len`` calls to :meth:`step` (1-indexed),
-        the LR-driving counter is reset to ``warmup - 1`` -- matching the
-        historical "restart every 50k steps" intent of ``CustomOptim`` while
-        being robust to the internal-counter drift the original suffered
-        after each reset.
+        Reproduces the historical ``CustomOptim`` cycle semantics
+        bit-for-bit: increment the internal counter, then -- if the
+        EXTERNAL call-count immediately *before* this call is a positive
+        multiple of ``cycle_len`` -- reset the internal counter to
+        ``warmup - 1``.
+
+        In MolForge's historical ``train.py`` loop::
+
+            for batch in loader:
+                optim.step(_step)   # passes the count-so-far, lagged by 1
+                _step += 1
+
+        the gate ``i % 50000 == 0 and i > 0`` therefore fires on the
+        50001st, 100001st, ... call. We replicate that exactly so a model
+        resumed from a pre-refactor checkpoint sees identical LR values.
         """
-        self._step_count += 1
-        if self.cycle_len > 0 and self._step_count > 0 and (self._step_count % self.cycle_len == 0):
+        external_i = self._step_count  # value the old gate would have seen
+        self._internal_step += 1
+        if (
+            self.cycle_len > 0
+            and external_i > 0
+            and external_i % self.cycle_len == 0
+        ):
             self._internal_step = max(0, self.warmup - 1)
-        else:
-            self._internal_step += 1
+        self._step_count += 1
         rate = self._rate(self._internal_step)
         for pg in self.optimizer.param_groups:
             pg["lr"] = rate

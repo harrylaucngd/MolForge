@@ -69,6 +69,38 @@ ruff check src tests
 
 CI (`.github/workflows/ci.yml`) runs the same on Python 3.11 CPU.
 
+## Equivalence audit (refactor verification)
+
+`scratch/equivalence_check.py` compares the new package against the
+extracted pre-refactor sources (commit `e39fdd1`). Results captured on
+node5001 / 8 x H200 / `genms` env / torch 2.6 + CUDA 12.4:
+
+| component                   | max abs diff vs. old | notes                              |
+|-----------------------------|----------------------|------------------------------------|
+| SMILES regex tokenizer      | 0 (exact)            | identical token lists              |
+| `LegacyPositionalEncoder`   | 0.00e+00             | bit-identical table & forward      |
+| `make_mask`                 | 0 (element-equal)    | bool tensors equal                 |
+| `MultiheadAttention.forward`| 0.00e+00             | dropout=0, shared weights          |
+| `Transformer.forward`       | 0.00e+00             | dropout=0, shared weights, legacy_pe |
+| `NoamWithRestarts` LR       | 0.00e+00 / 60_000 calls | matches `CustomOptim.rate(_step)` exactly, including the lagged restart at calls 50001/100001/... |
+| `greedy_search`             | identical strings    | tiny random-init model             |
+
+What the new code DOES change on purpose (documented):
+
+- DDP backend: gloo -> NCCL.
+- Streaming dataloader: per-epoch shuffle + DDP-aware shard partitioning
+  (the old streaming loader iterated in file order and could repeat
+  samples within an "epoch" to pad uneven shards).
+- Checkpoint cadence + filenames: same naming convention, but each
+  filename is written at most once per (step, tag) pair (the old code
+  wrote 2-3 times per epoch boundary).
+- Beam search: `copy.deepcopy` removed; early-terminate when all beams
+  hit EOS (the old branch existed but was commented out).
+- Attention `attn_weights` returned: now the un-dropped softmax
+  distribution; the old code returned a freshly recomputed (also
+  un-dropped) softmax of the scores. Both feed the same `attn_values`
+  through the dropped distribution; gradient flow is identical.
+
 ## Known pitfalls
 
 - **`torch.cuda.empty_cache()` is expensive.** Never re-introduce it in
