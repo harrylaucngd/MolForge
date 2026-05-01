@@ -177,7 +177,9 @@ def main(args: argparse.Namespace) -> int:
                 world_size=env.world_size,
                 is_ddp=env.is_ddp,
                 shuffle=False,
-                workers=max(0, args.workers // 2),
+                # The canonical validation set is tiny; persistent worker
+                # processes just keep large forked state resident after val.
+                workers=0,
                 save_text=False,
             )
             valid_loader = build_loader(valid_spec)
