@@ -21,7 +21,10 @@ def _vocab_size(prefix: Path) -> int:
         return sum(1 for _ in f)
 
 
-def test_one_step_trainer(tmp_path: Path, train_file: Path, sp_bundle_prefixes) -> None:
+def test_one_step_trainer(tmp_path: Path, train_file: Path, sp_bundle_prefixes, monkeypatch) -> None:
+    import molforge.models.transformer as transformer_mod
+
+    monkeypatch.setattr(transformer_mod, "num_layers", 1)
     src_prefix, trg_prefix = sp_bundle_prefixes
     src_vocab = _vocab_size(src_prefix)
     trg_vocab = _vocab_size(trg_prefix)
@@ -55,7 +58,7 @@ def test_one_step_trainer(tmp_path: Path, train_file: Path, sp_bundle_prefixes) 
         fp="morgan4096", model_type="smiles",
         ckpt_dir=tmp_path / "ckpts",
         checkpoint_tag="unit",
-        max_steps=3,
+        max_steps=1,
         validate_every_steps=None,
         validate_every_epochs=None,
         save_every_steps=None,

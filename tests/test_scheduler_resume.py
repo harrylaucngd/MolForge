@@ -17,15 +17,13 @@ def _historical_rate(step: int, factor: float, warmup: int, cycle: int) -> tuple
     """
     internal = 0
     rate = 0.0
-    external_i = 0
-    for _ in range(step):
+    for external_i in range(step):
         # The historical loop was:  optim.step(_step); _step += 1, with
         # _step starting at 0, so the i-th call passed the (i-1)-th
         # value of the counter.
         internal += 1
         if external_i > 0 and (external_i % cycle) == 0:
             internal = warmup - 1
-        external_i += 1
         rate = factor * min(1.0, internal / warmup) / max(internal, warmup)
     return internal, rate
 

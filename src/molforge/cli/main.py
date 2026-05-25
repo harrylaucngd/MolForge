@@ -8,6 +8,9 @@ Subcommands::
     molforge serve ...
     molforge prepare-data parquet|safe ...
     molforge train-tokenizer ...
+    molforge precompute-chemberta ...
+    molforge train-chemberta ...
+    molforge evaluate-chemberta ...
 """
 
 from __future__ import annotations
@@ -53,6 +56,39 @@ def _add_train_tokenizer(sub: argparse._SubParsersAction) -> None:
     p.set_defaults(func=_tk.main)
 
 
+def _add_precompute_chemberta(sub: argparse._SubParsersAction) -> None:
+    from . import precompute_chemberta as _pc
+    p = sub.add_parser(
+        "precompute-chemberta",
+        help="Precompute pooled ChemBERTa embeddings",
+        parents=[_pc.build_parser()],
+        add_help=False,
+    )
+    p.set_defaults(func=_pc.main)
+
+
+def _add_train_chemberta(sub: argparse._SubParsersAction) -> None:
+    from . import train_chemberta as _tc
+    p = sub.add_parser(
+        "train-chemberta",
+        help="Train MolForge from precomputed ChemBERTa embeddings",
+        parents=[_tc.build_parser()],
+        add_help=False,
+    )
+    p.set_defaults(func=_tc.main)
+
+
+def _add_evaluate_chemberta(sub: argparse._SubParsersAction) -> None:
+    from . import evaluate_chemberta as _ec
+    p = sub.add_parser(
+        "evaluate-chemberta",
+        help="Evaluate a ChemBERTa-embedding checkpoint",
+        parents=[_ec.build_parser()],
+        add_help=False,
+    )
+    p.set_defaults(func=_ec.main)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="molforge", description="MolForge unified CLI")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -62,6 +98,9 @@ def build_parser() -> argparse.ArgumentParser:
     _add_serve(sub)
     _add_prepare_data(sub)
     _add_train_tokenizer(sub)
+    _add_precompute_chemberta(sub)
+    _add_train_chemberta(sub)
+    _add_evaluate_chemberta(sub)
     return parser
 
 

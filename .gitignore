@@ -24,6 +24,9 @@ pip-wheel-metadata/
 
 # Training artifacts (large, machine-generated)
 data/
+!src/molforge/data/
+!src/molforge/data/**/
+!src/molforge/data/**/*.py
 saved_models/
 logs/
 runs/

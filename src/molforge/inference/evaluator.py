@@ -322,3 +322,69 @@ class Evaluator:
         end_time = datetime.datetime.now()
         report.elapsed_s = (end_time - start_time).total_seconds()
         return report
+
+
+class ChemBERTaEmbeddingEvaluator(Evaluator):
+    """Evaluator for models conditioned on precomputed dense embeddings."""
+
+    def __init__(
+        self,
+        model,
+        device,
+        trg_sp_prefix: str | Path,
+        *,
+        model_type: str = "smiles",
+        decode: str = "beam",
+        beam_size: int = 10,
+        pred_file: str | Path | None = None,
+        limit: int | None = None,
+    ) -> None:
+        self.model = model
+        self.device = device
+        self.model_type = model_type
+        self.decode = decode
+        self.beam_size = beam_size
+        self.pred_file = Path(pred_file) if pred_file else None
+        self.limit = limit
+        self.src_sp = None
+        self.trg_sp = spm.SentencePieceProcessor()
+        self.trg_sp.Load(f"{trg_sp_prefix}.model")
+
+    def _run_example(
+        self,
+        model,
+        src_input: torch.Tensor,
+        trg_output: torch.Tensor,
+        trg_text: str | None,
+    ) -> tuple[str, list[str]]:
+        from rdkit import RDLogger
+
+        RDLogger.DisableLog("rdApp.*")
+        src_j = src_input.unsqueeze(0).to(self.device)
+        e_output, e_mask = model.encode_source(src_j)
+
+        if self.decode == "greedy":
+            s_pred = greedy_search(model, e_output, e_mask, self.trg_sp, self.device)
+            preds = [s_pred.replace(" ", "")]
+        else:
+            s_preds, _ = beam_search(
+                model,
+                e_output,
+                e_mask,
+                self.trg_sp,
+                self.device,
+                beam_size=self.beam_size,
+                return_candidates=True,
+            )
+            preds = [p.replace(" ", "") for p in s_preds]
+
+        if trg_text is not None:
+            truth_smi = trg_text.replace(" ", "")
+        else:
+            s_truth = self.trg_sp.decode_ids(trg_output.tolist())
+            truth_smi = s_truth.replace(" ", "")
+            if self.model_type == "selfies":
+                truth_smi = _maybe_canonicalize_selfies(truth_smi)
+        if self.model_type == "selfies":
+            preds = [_maybe_canonicalize_selfies(p) for p in preds]
+        return truth_smi, preds

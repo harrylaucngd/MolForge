@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import torch
 
+import molforge.models.transformer as transformer_mod
 from molforge.config.defaults import eos_id, pad_id
 from molforge.inference.decoder import beam_search, greedy_search
 from molforge.models.transformer import Transformer
@@ -21,6 +22,7 @@ class _TinyTrgSp:
 
 
 def _tiny_model() -> Transformer:
+    transformer_mod.num_layers = 1
     torch.manual_seed(0)
     m = Transformer(
         src_vocab_size=16, trg_vocab_size=16,

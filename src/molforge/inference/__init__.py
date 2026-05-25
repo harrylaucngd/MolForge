@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from .decoder import beam_search, greedy_search
-from .evaluator import EvalReport, Evaluator, bucket_tanimoto, morgan_fp_tanimoto
+from .evaluator import ChemBERTaEmbeddingEvaluator, EvalReport, Evaluator, bucket_tanimoto, morgan_fp_tanimoto
 from .predictor import Predictor
 
 __all__ = [
+    "ChemBERTaEmbeddingEvaluator",
     "EvalReport",
     "Evaluator",
     "Predictor",

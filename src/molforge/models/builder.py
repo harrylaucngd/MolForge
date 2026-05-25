@@ -7,6 +7,7 @@ from pathlib import Path
 
 import torch
 
+from .chemberta import ChemBERTaEmbeddingTransformer
 from .transformer import Transformer
 
 
@@ -16,10 +17,12 @@ def load_vocab_sizes(src_sp_prefix: str | Path, trg_sp_prefix: str | Path) -> tu
     The vocab files are newline-separated ``token<TAB>logprob`` rows; we count
     lines.  This mirrors the historical ``build_model`` behavior.
     """
-    def count(path: str | Path) -> int:
-        with open(f"{path}.vocab", encoding="utf-8") as f:
-            return sum(1 for _ in f)
-    return count(src_sp_prefix), count(trg_sp_prefix)
+    return _count_vocab(src_sp_prefix), _count_vocab(trg_sp_prefix)
+
+
+def _count_vocab(prefix: str | Path) -> int:
+    with open(f"{prefix}.vocab", encoding="utf-8") as f:
+        return sum(1 for _ in f)
 
 
 def build_model(
@@ -39,6 +42,28 @@ def build_model(
         trg_vocab_size=trg_size,
         src_seq_len=src_seq_len,
         trg_seq_len=trg_seq_len,
+        legacy_pe=legacy_pe,
+    )
+
+
+def build_chemberta_embedding_model(
+    trg_sp_prefix: str | Path,
+    trg_seq_len: int,
+    *,
+    embedding_dim: int = 1536,
+    src_memory_len: int = 16,
+    legacy_pe: bool = False,
+    verbose: bool = False,
+) -> ChemBERTaEmbeddingTransformer:
+    """Build the ChemBERTa-embedding conditioned MolForge model."""
+    trg_size = _count_vocab(trg_sp_prefix)
+    if verbose:
+        print(f"The ChemBERTa embedding dim is {embedding_dim}; target vocab size is {trg_size}.")
+    return ChemBERTaEmbeddingTransformer(
+        trg_vocab_size=trg_size,
+        trg_seq_len=trg_seq_len,
+        embedding_dim=embedding_dim,
+        src_memory_len=src_memory_len,
         legacy_pe=legacy_pe,
     )
 

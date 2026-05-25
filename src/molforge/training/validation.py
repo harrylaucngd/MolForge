@@ -23,6 +23,8 @@ def run_validation(
     trg_vocab_size: int,
     max_batches: int | None = None,
     reduce_across_ranks: bool = True,
+    src_kind: str = "tokens",
+    src_memory_len: int | None = None,
 ) -> tuple[float, float]:
     """Compute the mean NLL loss over ``loader``.
 
@@ -40,7 +42,12 @@ def run_validation(
         src_input = src_input.to(device, non_blocking=True)
         trg_input = trg_input.to(device, non_blocking=True)
         trg_output = trg_output.to(device, non_blocking=True)
-        e_mask, d_mask = make_mask(src_input, trg_input, trg_seq_len)
+        if src_kind == "embedding":
+            memory_len = src_memory_len or getattr(model, "src_memory_len", 1)
+            e_mask = torch.ones(src_input.shape[0], 1, memory_len, dtype=torch.bool, device=device)
+            _, d_mask = make_mask(torch.ones(src_input.shape[0], 1, dtype=torch.long, device=device), trg_input, trg_seq_len)
+        else:
+            e_mask, d_mask = make_mask(src_input, trg_input, trg_seq_len)
         logits, _ = model(src_input, trg_input, e_mask, d_mask)
         loss = criterion(logits.view(-1, trg_vocab_size), trg_output.view(-1))
         losses.append(float(loss.item()))

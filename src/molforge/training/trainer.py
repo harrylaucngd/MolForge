@@ -65,6 +65,8 @@ class TrainerConfig:
 
     trg_vocab_size: int = 101
     trg_seq_len: int = 130
+    src_kind: str = "tokens"
+    src_memory_len: int | None = None
 
     resume_from: str | Path | None = None
     extra_args: dict = field(default_factory=dict)
@@ -178,7 +180,12 @@ class Trainer:
         src_input = src_input.to(self.device, non_blocking=True)
         trg_input = trg_input.to(self.device, non_blocking=True)
         trg_output = trg_output.to(self.device, non_blocking=True)
-        e_mask, d_mask = make_mask(src_input, trg_input, self.cfg.trg_seq_len)
+        if self.cfg.src_kind == "embedding":
+            src_len = self.cfg.src_memory_len or getattr(self.model, "src_memory_len", 1)
+            e_mask = torch.ones(src_input.shape[0], 1, src_len, dtype=torch.bool, device=self.device)
+            _, d_mask = make_mask(torch.ones(src_input.shape[0], 1, dtype=torch.long, device=self.device), trg_input, self.cfg.trg_seq_len)
+        else:
+            e_mask, d_mask = make_mask(src_input, trg_input, self.cfg.trg_seq_len)
 
         self.optimizer.zero_grad(set_to_none=True)
         with self._autocast():
@@ -216,6 +223,8 @@ class Trainer:
             self.device,
             trg_seq_len=self.cfg.trg_seq_len,
             trg_vocab_size=self.cfg.trg_vocab_size,
+            src_kind=self.cfg.src_kind,
+            src_memory_len=self.cfg.src_memory_len,
         )
         if self.env.is_main:
             self.logger.info(
